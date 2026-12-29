@@ -1,50 +1,26 @@
 package com.example.miniblocks;
-
-import android.app.Activity;
-import android.os.Bundle;
-import android.os.Handler;
-import android.graphics.*;
-import android.view.*;
-import android.content.Context;
-import java.util.*;
-
-public class MainActivity extends Activity {
-  @Override public void onCreate(Bundle b) { super.onCreate(b); getWindow().setStatusBarColor(Color.rgb(12,16,28)); getWindow().setNavigationBarColor(Color.rgb(12,16,28)); setContentView(new GameView(this)); }
-
-  static class GameView extends View {
-    final int C=10,R=20;
-    final int[][] board=new int[R][C];
-    final int[] colors={0,0xff35c6f4,0xff3978ed,0xffffa33b,0xffffd447,0xff55d889,0xffb56af2,0xfff06482};
-    final int[][][] shapes={
-      {{0,0},{1,0},{2,0},{3,0}}, {{0,0},{0,1},{1,1},{2,1}}, {{2,0},{0,1},{1,1},{2,1}},
-      {{0,0},{1,0},{0,1},{1,1}}, {{1,0},{2,0},{0,1},{1,1}}, {{1,0},{0,1},{1,1},{2,1}}, {{0,0},{1,0},{1,1},{2,1}}
-    };
-    int type,rot,x,y,score=0,lines=0,level=1; boolean over=false,paused=false;
-    long last=0; float cell,ox,oy,boardW,boardH; final Paint p=new Paint(3); final Random rand=new Random();
-    final Handler handler=new Handler();
-    final Runnable tick=new Runnable(){public void run(){ if(!over&&!paused){ if(!move(0,1)) lock(); invalidate(); } handler.postDelayed(this,Math.max(100,650-(level-1)*45)); }};
-    GameView(Context c){super(c);setFocusable(true);setLayerType(View.LAYER_TYPE_SOFTWARE,null);spawn();handler.postDelayed(tick,500);}
-    void spawn(){type=rand.nextInt(7);rot=0;x=3;y=0;if(!valid(x,y,rot)){over=true;}}
-    int[] point(int i,int rr){int a=shapes[type][i][0],b=shapes[type][i][1];for(int k=0;k<rr;k++){int t=a;a=1-b;b=t;}return new int[]{a,b};}
-    boolean valid(int nx,int ny,int rr){for(int i=0;i<4;i++){int[] q=point(i,rr);int xx=nx+q[0],yy=ny+q[1];if(xx<0||xx>=C||yy>=R||(yy>=0&&board[yy][xx]!=0))return false;}return true;}
-    boolean move(int dx,int dy){if(valid(x+dx,y+dy,rot)){x+=dx;y+=dy;return true;}return false;}
-    void turn(){int nr=(rot+1)%4;if(valid(x,y,nr))rot=nr;else if(valid(x-1,y,nr)){x--;rot=nr;}}
-    void lock(){for(int i=0;i<4;i++){int[] q=point(i,rot);int yy=y+q[1],xx=x+q[0];if(yy>=0&&yy<R)board[yy][xx]=type+1;}int n=0;for(int r=R-1;r>=0;r--){boolean full=true;for(int c=0;c<C;c++)if(board[r][c]==0){full=false;break;}if(full){n++;for(int yy=r;yy>0;yy--)board[yy]=board[yy-1].clone();board[0]=new int[C];r++;}}if(n>0){lines+=n;score+=new int[]{0,100,300,500,800}[n]*level;level=lines/10+1;}spawn();}
-    void reset(){for(int[] row:board)Arrays.fill(row,0);score=lines=0;level=1;over=paused=false;spawn();invalidate();}
-    @Override protected void onSizeChanged(int w,int h,int ow,int oh){cell=Math.min(w/12f,h/29f);boardW=cell*C;boardH=cell*R;ox=(w-boardW)/2;oy=cell*4;}
-    void rect(Canvas c,float l,float t,float r,float b,int color,float rad){p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawRoundRect(l,t,r,b,rad,rad,p);}
-    void txt(Canvas c,String s,float x,float y,float size,int color,boolean bold){p.setColor(color);p.setTextSize(size);p.setTypeface(bold?Typeface.create("sans-serif",1):Typeface.create("sans-serif",0));p.setTextAlign(Paint.Align.CENTER);c.drawText(s,x,y,p);}
-    @Override protected void onDraw(Canvas c){super.onDraw(c);c.drawColor(0xff0c101c);float w=getWidth();
-      txt(c,"MINIBLOCKS",w/2,cell*1.6f,cell*.9f,0xfff3f6ff,true);
-      txt(c,"SCORE   "+score+"       LINES   "+lines, w/2,cell*2.8f,cell*.42f,0xffaab6d4,true);
-      rect(c,ox-3,oy-3,ox+boardW+3,oy+boardH+3,0xff29334b,cell*.12f);rect(c,ox,oy,ox+boardW,oy+boardH,0xff141c2e,cell*.06f);
-      for(int r=0;r<R;r++)for(int col=0;col<C;col++){float l=ox+col*cell,t=oy+r*cell;rect(c,l+1,t+1,l+cell-1,t+cell-1,board[r][col]==0?0xff202b40:colors[board[r][col]],cell*.08f);}
-      if(!over) {int gy=y;while(valid(x,gy+1,rot))gy++;for(int i=0;i<4;i++){int[] q=point(i,rot);float l=ox+(x+q[0])*cell,t=oy+(gy+q[1])*cell;p.setColor(0x668b9bb5);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawRoundRect(l+2,t+2,l+cell-2,t+cell-2,5,5,p);p.setStyle(Paint.Style.FILL);}for(int i=0;i<4;i++){int[] q=point(i,rot);float l=ox+(x+q[0])*cell,t=oy+(y+q[1])*cell;rect(c,l+1,t+1,l+cell-1,t+cell-1,colors[type+1],cell*.08f);}}
-      float by=oy+boardH+cell*1.35f;String[] labels={"◀","▼","↻","▶","Ⅱ"};float bw=w/5f;for(int i=0;i<5;i++){float cx=bw*(i+.5f);rect(c,cx-bw*.39f,by-cell*.55f,cx+bw*.39f,by+cell*.55f,0xff273650,cell*.18f);txt(c,labels[i],cx,by+cell*.17f,cell*.75f,0xfff3f6ff,true);}
-      txt(c,"LEVEL "+level,w/2,by+cell*1.5f,cell*.4f,0xff8fa0c2,true);
-      if(over||paused){rect(c,ox,oy+boardH*.34f,ox+boardW,oy+boardH*.66f,0xee080d18,cell*.15f);txt(c,over?"GAME OVER":"PAUSED",w/2,oy+boardH*.49f,cell*.75f,Color.WHITE,true);txt(c,over?"TAP TO RESTART":"TAP TO RESUME",w/2,oy+boardH*.56f,cell*.3f,0xffb7c4df,true);}
-    }
-    @Override public boolean onTouchEvent(android.view.MotionEvent e){if(e.getAction()!=MotionEvent.ACTION_UP)return true;float tx=e.getX(),ty=e.getY(),by=oy+boardH+cell*1.35f;if(over){reset();return true;}if(paused){paused=false;invalidate();return true;}if(ty>by-cell&&ty<by+cell){int k=Math.min(4,(int)(tx/(getWidth()/5f)));if(k==0)move(-1,0);if(k==1){if(!move(0,1))lock();}if(k==2)turn();if(k==3)move(1,0);if(k==4)paused=true;}else if(ty<oy+boardH){if(tx<getWidth()*.32f)move(-1,0);else if(tx>getWidth()*.68f)move(1,0);else turn();}invalidate();return true;}
-    @Override protected void onDetachedFromWindow(){handler.removeCallbacks(tick);super.onDetachedFromWindow();}
-  }
+import android.app.*;import android.os.*;import android.graphics.*;import android.view.*;import java.util.*;
+public class MainActivity extends Activity{
+ public void onCreate(Bundle b){super.onCreate(b);getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);setContentView(new Arena(this));}
+ static class Foe{float x,hp=70,flash;Foe(float x){this.x=x;}}
+ static class Arena extends View{
+ Paint p=new Paint(3);Handler h=new Handler();Random rng=new Random();ArrayList<Foe> foes=new ArrayList<>();HashMap<Integer,PointF> touches=new HashMap<>();
+ float x=150,y=405,vx,vy,hp=100,attack,invuln,spawn=1,clock;int face=1,kills=0,wave=1;boolean l,r,j,a,dead=false,paused=false,prevJump=false;
+ Runnable loop=new Runnable(){public void run(){step();invalidate();h.postDelayed(this,16);}};
+ Arena(Activity c){super(c);h.post(loop);}
+ void step(){if(dead||paused)return;float dt=.016f;clock+=dt;attack=Math.max(0,attack-dt);invuln=Math.max(0,invuln-dt);float d=(r?1:0)-(l?1:0);if(d!=0){vx+=d*900*dt;face=d>0?1:-1;}else vx*=.82f;vx=Math.max(-240,Math.min(240,vx));if(j&&!prevJump&&y>=404)vy=-530;prevJump=j;vy+=1250*dt;x=Math.max(35,Math.min(925,x+vx*dt));y+=vy*dt;if(y>405){y=405;vy=0;}if(a&&attack<=0){attack=.38f;for(Foe f:foes)if(Math.abs(f.x-x)<115&&(f.x-x)*face>-25){f.hp-=45;f.flash=.16f;f.x+=face*35;if(f.hp<=0){f.hp=0;kills++;}}}spawn-=dt;if(spawn<=0){foes.add(new Foe(rng.nextBoolean()?1000:-40));spawn=Math.max(1.1f,2.5f-kills*.025f);}for(Foe f:foes){f.flash=Math.max(0,f.flash-dt);if(Math.abs(f.x-x)>43)f.x+=Math.signum(x-f.x)*85*dt;else if(invuln<=0){hp-=12;invuln=.7f;if(hp<=0){hp=0;dead=true;}}}foes.removeIf(f->f.hp<=0);wave=1+kills/8;}
+ void reset(){foes.clear();x=150;y=405;vx=vy=0;hp=100;attack=invuln=0;spawn=1;kills=0;wave=1;dead=paused=false;}
+ void line(Canvas c,float x1,float y1,float x2,float y2,int col,float sw){p.setColor(col);p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(x1,y1,x2,y2,p);}
+ void txt(Canvas c,String s,float x,float y,int size,int col){p.setColor(col);p.setTextSize(size);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextAlign(Paint.Align.CENTER);c.drawText(s,x,y,p);}
+ void stick(Canvas c,float x,float y,int dir,int col,boolean swing){p.setColor(col);c.drawCircle(x,y-61,13,p);line(c,x,y-47,x,y-18,col,6);line(c,x,y-38,x-dir*17,y-22,col,5);line(c,x,y-38,x+dir*(swing?60:19),y-(swing?54:22),swing?0xff8beaff:col,6);line(c,x,y-18,x-12,y,col,6);line(c,x,y-18,x+12,y,col,6);}
+ void round(Canvas c,float x,float y,float w,float hh,int col){p.setColor(col);c.drawRoundRect(x,y,x+w,y+hh,8,8,p);}
+ protected void onDraw(Canvas raw){Canvas c=raw;c.save();c.scale(getWidth()/960f,getHeight()/540f);c.drawColor(0xff090f1b);for(int i=0;i<9;i++){round(c,i*120,65,78,350,0xff142239);line(c,i*120+10,85,i*120+10,410,0xff29435b,2);}round(c,0,425,960,115,0xff1b293b);round(c,0,425,960,5,0xff49bfd2);for(Foe f:foes){stick(c,f.x,405,f.x<x?1:-1,f.flash>0?Color.WHITE:0xffff6678,false);round(c,f.x-22,300,44,6,0xff482b3a);round(c,f.x-22,300,44*f.hp/70,6,0xffff6678);}stick(c,x,y,face,invuln>0?0xff9beaff:Color.WHITE,attack>.18f);
+ round(c,24,20,240,18,0xff29384e);round(c,24,20,240*hp/100,18,0xffee596b);txt(c,"VITALS",120,15,12,0xffb9cbe0);txt(c,"SECTOR "+wave,480,35,18,0xffb9d5e9);txt(c,"ELIMINATIONS "+kills,835,35,16,0xffd4e4f2);
+ control(c,95,478,"◀",l);control(c,205,478,"▶",r);control(c,745,478,"JUMP",j);control(c,865,478,"HIT",a);
+ if(dead||paused){round(c,260,175,440,190,0xe90a1423);txt(c,dead?"DEFEATED":"PAUSED",480,240,32,Color.WHITE);txt(c,dead?"TAP TO RESTART":"TAP TO RESUME",480,285,17,0xffa8c5dc);}txt(c,"FAN PROTOTYPE 0.1",480,530,11,0xff71859e);c.restore();}
+ void control(Canvas c,float x,float y,String s,boolean active){p.setColor(active?0xff287e98:0xff293b54);c.drawCircle(x,y,39,p);p.setStyle(Paint.Style.STROKE);p.setColor(0xff7898b4);c.drawCircle(x,y,39,p);p.setStyle(Paint.Style.FILL);txt(c,s,x,y+6,s.length()>2?15:27,Color.WHITE);}
+ void refresh(){l=r=j=a=false;for(PointF f:touches.values()){float xx=f.x*960/getWidth(),yy=f.y*540/getHeight();if(yy>420){if(xx<150)l=true;else if(xx<275)r=true;else if(xx>800)a=true;else if(xx>650)j=true;}}}
+ public boolean onTouchEvent(MotionEvent e){int act=e.getActionMasked(),i=e.getActionIndex(),id=e.getPointerId(i);if(act==0||act==5){float xx=e.getX(i)*960/getWidth(),yy=e.getY(i)*540/getHeight();if((dead||paused)&&xx>260&&xx<700&&yy>170&&yy<370){if(dead)reset();else paused=false;invalidate();return true;}touches.put(id,new PointF(e.getX(i),e.getY(i)));}else if(act==2){for(int k=0;k<e.getPointerCount();k++)touches.put(e.getPointerId(k),new PointF(e.getX(k),e.getY(k)));}else if(act==1||act==6||act==3){touches.remove(id);if(act==1||act==3)touches.clear();}refresh();return true;}
+ protected void onDetachedFromWindow(){h.removeCallbacks(loop);super.onDetachedFromWindow();}
+ }
 }
