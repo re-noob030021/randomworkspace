@@ -2,6 +2,7 @@ package com.example.miniblocks;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Handler;
 import android.graphics.*;
 import android.view.*;
 import android.content.Context;
